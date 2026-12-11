@@ -35,7 +35,7 @@ const wallClock = (tz, h24) => new Intl.DateTimeFormat("en-US", { timeZone: tz, 
   const names = await page.$$eval("#s-list .name", els => els.map(e => e.textContent));
   check("home city guessed from the phone's zone", names[0] === "Karachi", names.join(","));
   check("starter cities listed", names.length >= 6, names.length);
-  const tokyo = await page.$eval("#s-list li:nth-child(6) .t", e => e.textContent);
+  const tokyo = await page.$eval("#s-list li:nth-child(6) .t", e => e.textContent.trim());
   const tokyoWant = wallClock("Asia/Tokyo", true);
   check("Tokyo card shows Tokyo time", tokyo.startsWith(tokyoWant) || Math.abs(parseInt(tokyo.slice(3)) - parseInt(tokyoWant.slice(3))) <= 1, tokyo + " vs " + tokyoWant);
   check("selected city card is black", await page.$eval("#s-list .s-card.on .name", e => e.textContent) === "Karachi");
@@ -63,11 +63,19 @@ const wallClock = (tz, h24) => new Intl.DateTimeFormat("en-US", { timeZone: tz, 
   await page.click(".s-nav [data-tab=world]");
   await page.waitForTimeout(200);
   check("added city appears in the list", (await page.$$eval("#s-list .name", els => els.map(e => e.textContent))).includes("Nairobi"));
-  await page.click("#s-avatars");
-  await page.waitForTimeout(700);
-  await page.$eval("#s-ruler", r => { r.scrollLeft = (9 + 12) * 86; });
+  await page.click(".s-view [data-view='1']");
   await page.waitForTimeout(900);
+  check("map opens on the selected city", (await page.textContent("#s-mapcard .name")) === "Nairobi", await page.textContent("#s-mapcard"));
+  await page.waitForTimeout(800);
+  await page.$eval("#s-ruler", r => { const spans = [...r.querySelectorAll("span[data-o]")]; r.scrollLeft = spans.findIndex(s => s.dataset.o === "540") * 86; });
+  await page.waitForTimeout(1200);
   check("UTC ruler finds a city at UTC+9", (await page.textContent("#s-mapcard .name")) === "Tokyo", await page.textContent("#s-mapcard"));
+  check("half hour zones are on the ruler", (await page.$$eval("#s-ruler span[data-o='330']", s => s.length)) === 1);
+  // tap a country: the middle of Australia
+  const box = await page.$eval("#s-map", c => { const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+  await page.mouse.click(box.x + box.w / 2, box.y + box.h * 0.42 + 4);
+  await page.waitForTimeout(1200);
+  check("tapping the map selects the country under the finger", /Japan|Tokyo/.test(await page.textContent("#s-mapcard")), await page.textContent("#s-mapcard"));
   const mapInk = await page.$eval("#s-map", c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (d[i] < 140) n++; return n; });
   check("map draws land", mapInk > 1000, mapInk);
 

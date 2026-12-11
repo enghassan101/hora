@@ -11,7 +11,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$out" "$work"/{assets,res/drawable-nodpi,classes,dex}
 cp index.html landing.css landing.js manifest.webmanifest "$work/assets/"
 cp -R app fonts icons "$work/assets/"
-cp icons/icon-192.png "$work/res/drawable-nodpi/launcher.png"
+cp -R android/res/. "$work/res/"
 # A fixed key (HORA_KEYSTORE) lets each new APK install over the last one.
 if [[ -z "${HORA_KEYSTORE:-}" || ! -f "$HORA_KEYSTORE" ]]; then
   HORA_KEYSTORE="$work/throwaway.p12"

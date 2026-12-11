@@ -23,7 +23,7 @@
     var c = sel(), now = Date.now(), p = H.parts(c.tz, now), d = H.daylight(c, now, S.h24);
     var ap = function (x, a) { return S.h24 ? x : x + " " + a; };
     $("label").textContent = c.id === S.home ? "Current" : "Showing " + c.name;
-    $("sun").textContent = "Sun ☀️ : " + (d.rise ? ap(d.riseText, d.riseAp) + " - " + ap(d.setText, d.setAp) + " (" + d.length + ")" : d.text);
+    $("sun").textContent = "Sun ☀ : " + (d.rise ? ap(d.riseText, d.riseAp) + " - " + ap(d.setText, d.setAp) + " (" + d.length + ")" : d.text);
     $("date").textContent = p.wd + ", " + H.MONTHS[p.mo - 1].slice(0, 3) + " " + p.d + " " + p.y;
     var parts = c.region.split(", ");
     var html = esc(c.name) + ",<br>" + esc(parts[parts.length - 1]);
@@ -36,8 +36,8 @@
     ol.innerHTML = S.cities.map(function (id) {
       var c = H.byId[id], t = H.hm(H.parts(c.tz, now), S.h24), day = H.isDay(c, now);
       return '<li class="card' + (id === S.selected ? " on" : "") + '"><button data-id="' + id + '"><span class="n">' + esc(c.name) + '</span><span class="u">' + H.utcLabel(H.offset(c.tz, now)) +
-        '</span><span class="t">' + t.h + ":" + t.m + (S.h24 ? "" : "<sup>" + t.ap + "</sup>") + '</span><span class="d">' + (day ? "☀️ Day" : "🌙 Night") + '</span></button>' +
-        (S.cities.length > 1 ? '<button class="x" data-remove="' + id + '" aria-label="Remove ' + esc(c.name) + '">✕</button>' : "") + "</li>";
+        '</span><span class="t">' + t.h + ":" + t.m + (S.h24 ? "" : "<sup>" + t.ap + "</sup>") + '</span><span class="d">' + (day ? '<svg class="dn"><use href="#i-sun"/></svg>Day' : '<svg class="dn moon"><use href="#i-moon"/></svg>Night') + '</span></button>' +
+        (S.cities.length > 1 ? '<button class="x" data-remove="' + id + '" aria-label="Remove ' + esc(c.name) + '"><svg class="ico"><use href="#i-close"/></svg></button>' : "") + "</li>";
     }).join("");
   }
   function renderAll() { renderClock(); renderInfo(); renderCards(); }

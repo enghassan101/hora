@@ -24,7 +24,7 @@
         <h1 class="s-title s-title--small">Add a city</h1>
       </header>
       <label class="s-search">
-        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <svg class="ico"><use href="#i-search"/></svg>
         <input id="s-q" type="search" placeholder="Search city, country or UTC+5" autocomplete="off" enterkeyhint="search">
       </label>
       <ol class="s-results" id="s-results"></ol>
@@ -58,10 +58,10 @@
 
     <div class="s-screen" id="s-world" data-tab="world">
       <header class="s-top">
-        <button class="s-avatars" id="s-avatars" data-action="world-map" aria-label="Show map"></button>
-        <button class="s-plus" data-action="add" aria-label="Add a city"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <div class="s-avatars" id="s-avatars"></div>
+        <button class="s-plus" data-action="add" aria-label="Add a city"><svg class="ico"><use href="#i-plus"/></svg></button>
       </header>
-      <h1 class="s-title">World Time</h1>
+      <div class="s-titlerow"><h1 class="s-title">World Time</h1><div class="s-view" role="tablist" aria-label="View"><span class="s-view-knob"></span><button data-view="0" class="on" aria-label="List"><svg class="ico"><use href="#i-list"/></svg></button><button data-view="1" aria-label="Map"><svg class="ico"><use href="#i-map"/></svg></button></div></div>
       <div class="s-pager" id="s-pager">
         <div class="s-page">
           <ol class="s-list" id="s-list"></ol>
@@ -69,6 +69,7 @@
         <div class="s-page s-mapwrap">
           <canvas id="s-map" aria-label="World map"></canvas>
           <div class="s-meridian" aria-hidden="true"></div>
+          <div class="s-zoom"><button data-zoom="1" aria-label="Zoom in"><svg class="ico"><use href="#i-plus"/></svg></button><button data-zoom="-1" aria-label="Zoom out"><svg class="ico"><use href="#i-minus"/></svg></button><button data-zoom="0" aria-label="Back to selected city"><svg class="ico"><use href="#i-locate"/></svg></button></div>
           <div class="s-mapcard card-dark" id="s-mapcard"></div>
           <div class="s-ruler" id="s-ruler" aria-label="Scroll to change UTC offset"><div class="s-ruler-in" id="s-ruler-in"></div></div>
         </div>
@@ -76,9 +77,10 @@
     </div>
 
     <nav class="s-nav" aria-label="Screens">
-      <button data-tab="search" aria-label="Search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
-      <button data-tab="clock" aria-label="Clock"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
-      <button data-tab="world" aria-label="World"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>
+      <span class="s-nav-knob" aria-hidden="true"></span>
+      <button data-tab="search" aria-label="Search"><svg class="ico"><use href="#i-search"/></svg></button>
+      <button data-tab="clock" aria-label="Clock"><svg class="ico"><use href="#i-clock"/></svg></button>
+      <button data-tab="world" aria-label="World"><svg class="ico"><use href="#i-globe"/></svg></button>
     </nav>
   </section>
 
@@ -100,8 +102,8 @@
         </div>
         <canvas class="d-globe" id="d-globe" aria-label="Globe"></canvas>
         <div class="d-sunrow">
-          <span><svg class="sun-ico rise" viewBox="0 0 24 24"><path d="M4 18h16M7 15a5 5 0 0 1 10 0M12 4v4M9.5 6.5 12 4l2.5 2.5M4.5 11l1.5 1M19.5 11 18 12"/></svg><b id="d-rise">06:22 am</b></span>
-          <span><svg class="sun-ico set" viewBox="0 0 24 24"><path d="M4 18h16M7 15a5 5 0 0 1 10 0M12 4v4M9.5 5.5 12 8l2.5-2.5M4.5 11l1.5 1M19.5 11 18 12"/></svg><b id="d-set">08:59 pm</b></span>
+          <span><svg class="sun-ico rise"><use href="#i-rise"/></svg><b id="d-rise">06:22 am</b></span>
+          <span><svg class="sun-ico set"><use href="#i-rise"/></svg><b id="d-set">08:59 pm</b></span>
         </div>
         <canvas class="d-arc" id="d-arc" aria-hidden="true"></canvas>
       </div>
@@ -109,7 +111,7 @@
       <div class="d-page d-board" id="d-board">
         <ol class="d-rows" id="d-rows"></ol>
         <div class="d-photo" id="d-photo">
-          <button class="d-add" data-action="add" aria-label="Add a city"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="d-add" data-action="add" aria-label="Add a city"><svg class="ico"><use href="#i-plus"/></svg></button>
           <a class="credit" id="d-credit" target="_blank" rel="noopener"></a>
         </div>
       </div>
@@ -149,25 +151,42 @@
       <div class="set-row"><span>Clock</span><div class="seg" data-set="h24"><button data-v="0">12h</button><button data-v="1">24h</button></div></div>
       <div class="set-row"><span>Temperature</span><div class="seg" data-set="unit"><button data-v="C">°C</button><button data-v="F">°F</button></div></div>
       <div class="set-row"><span>Home city</span><select id="set-home"></select></div>
-      <button class="set-btn" data-action="locate">Use my location for home</button>
-      <a class="set-btn set-btn--dark" id="set-apk" href="#">Get the Android app</a>
-      <p class="set-note">Hora 1.0 · Times use your phone's time zone data and work offline. Weather by Open-Meteo, photos from Wikipedia.</p>
+      <button class="set-btn" data-action="locate"><svg class="ico"><use href="#i-locate"/></svg> Use my location for home</button>
+      <a class="set-btn set-btn--dark" id="set-apk" href="#"><svg class="ico"><use href="#i-apk"/></svg> Get the Android app</a>
+      <p class="set-note">Hora 1.1 · Times use your phone's time zone data and work offline. Weather by Open-Meteo, photos from Wikipedia.</p>
       <button class="set-close" data-action="close">Done</button>
     </div>
   </div>
   <div class="dsearch" id="dsearch" hidden>
-    <div class="dsearch-top"><input id="d-q" type="search" placeholder="SEARCH CITY" autocomplete="off"><button data-action="close" aria-label="Close">✕</button></div>
+    <div class="dsearch-top"><input id="d-q" type="search" placeholder="SEARCH CITY" autocomplete="off"><button data-action="close" aria-label="Close"><svg class="ico"><use href="#i-close"/></svg></button></div>
     <ol class="s-results" id="d-results"></ol>
   </div>
   <div class="toast" id="toast" role="status"></div>
 </main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="mark" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#000"/><path d="M11 30a13 13 0 0 1 26 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M24 11v19" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="30" r="3.2" fill="#fff"/><path d="M9 35h30" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 5"/></symbol>
-  <symbol id="mark-d" viewBox="0 0 48 48"><path d="M4 10h9v11h11V10h9L27 38h-9l3-10H13l-3 10H1z" fill="#000"/><path d="M33 10h12l-7 14h-7z" fill="#000"/></symbol>
+<symbol id="mark" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#0b0b0b"/><path d="M24.00 10.80L24.00 6.40" stroke="#ff8a1f" stroke-width="2.2" stroke-linecap="round" opacity="1"/><path d="M27.93 9.32L28.56 7.00" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M31.60 10.84L32.80 8.76" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M34.75 13.25L36.45 11.55" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M37.16 16.40L39.24 15.20" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M38.68 20.07L41.00 19.44" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M39.20 24.00L41.60 24.00" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="1"/><path d="M38.68 27.93L41.00 28.56" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M37.16 31.60L39.24 32.80" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M34.75 34.75L36.45 36.45" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M31.60 37.16L32.80 39.24" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M27.93 38.68L28.56 41.00" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M24.00 39.20L24.00 41.60" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="1"/><path d="M20.07 38.68L19.44 41.00" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M16.40 37.16L15.20 39.24" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M13.25 34.75L11.55 36.45" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M10.84 31.60L8.76 32.80" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M9.32 27.93L7.00 28.56" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M8.80 24.00L6.40 24.00" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="1"/><path d="M9.32 20.07L7.00 19.44" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M10.84 16.40L8.76 15.20" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M13.25 13.25L11.55 11.55" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M16.40 10.84L15.20 8.76" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M20.07 9.32L19.44 7.00" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M24 24L33.27 19.07" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="24" r="2.6" fill="#fff"/></symbol>
+<symbol id="mark-d" viewBox="0 0 48 48"><rect width="48" height="48" fill="#0b0b0b"/><path d="M24.00 10.80L24.00 6.40" stroke="#ff8a1f" stroke-width="2.2" stroke-linecap="round" opacity="1"/><path d="M27.93 9.32L28.56 7.00" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M31.60 10.84L32.80 8.76" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M34.75 13.25L36.45 11.55" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M37.16 16.40L39.24 15.20" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M38.68 20.07L41.00 19.44" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M39.20 24.00L41.60 24.00" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="1"/><path d="M38.68 27.93L41.00 28.56" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M37.16 31.60L39.24 32.80" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M34.75 34.75L36.45 36.45" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M31.60 37.16L32.80 39.24" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M27.93 38.68L28.56 41.00" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M24.00 39.20L24.00 41.60" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="1"/><path d="M20.07 38.68L19.44 41.00" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M16.40 37.16L15.20 39.24" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M13.25 34.75L11.55 36.45" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M10.84 31.60L8.76 32.80" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M9.32 27.93L7.00 28.56" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M8.80 24.00L6.40 24.00" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="1"/><path d="M9.32 20.07L7.00 19.44" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M10.84 16.40L8.76 15.20" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M13.25 13.25L11.55 11.55" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M16.40 10.84L15.20 8.76" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M20.07 9.32L19.44 7.00" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.55"/><path d="M24 24L33.27 19.07" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="24" r="2.6" fill="#fff"/></symbol>
+<symbol id="i-search" viewBox="0 0 256 256"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></symbol>
+<symbol id="i-globe" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,16a87.5,87.5,0,0,1,48,14.28V74L153.83,99.74,122.36,104l-.31-.22L102.38,90.92A16,16,0,0,0,79.87,95.1L58.93,126.4a16,16,0,0,0-2.7,8.81L56,171.44l-3.27,2.15A88,88,0,0,1,128,40ZM62.29,186.47l2.52-1.65A16,16,0,0,0,72,171.53l.21-36.23L93.17,104a3.62,3.62,0,0,0,.32.22l19.67,12.87a15.94,15.94,0,0,0,11.35,2.77L156,115.59a16,16,0,0,0,10-5.41l22.17-25.76A16,16,0,0,0,192,74V67.67A87.87,87.87,0,0,1,211.77,155l-16.14-14.76a16,16,0,0,0-16.93-3l-30.46,12.65a16.08,16.08,0,0,0-9.68,12.45l-2.39,16.19a16,16,0,0,0,11.77,17.81L169.4,202l2.36,2.37A87.88,87.88,0,0,1,62.29,186.47ZM185,195l-4.3-4.31a16,16,0,0,0-7.26-4.18L152,180.85l2.39-16.19L184.84,152,205,170.48A88.43,88.43,0,0,1,185,195Z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></symbol>
+<symbol id="i-close" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 256 256"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 256 256"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm8,24a64,64,0,1,0,64,64A64.07,64.07,0,0,0,128,64ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 256 256"><path d="M240,96a8,8,0,0,1-8,8H216v16a8,8,0,0,1-16,0V104H184a8,8,0,0,1,0-16h16V72a8,8,0,0,1,16,0V88h16A8,8,0,0,1,240,96ZM144,56h8v8a8,8,0,0,0,16,0V56h8a8,8,0,0,0,0-16h-8V32a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16Zm65.14,94.33A88.07,88.07,0,0,1,105.67,46.86a8,8,0,0,0-10.6-9.06A96,96,0,1,0,218.2,160.93a8,8,0,0,0-9.06-10.6Z"/></symbol>
+<symbol id="i-rise" viewBox="0 0 256 256"><path d="M240,152H199.55a73.54,73.54,0,0,0,.45-8,72,72,0,0,0-144,0,73.54,73.54,0,0,0,.45,8H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM72,144a56,56,0,1,1,111.41,8H72.59A56.13,56.13,0,0,1,72,144Zm144,56a8,8,0,0,1-8,8H48a8,8,0,0,1,0-16H208A8,8,0,0,1,216,200ZM72.84,43.58a8,8,0,0,1,14.32-7.16l8,16a8,8,0,0,1-14.32,7.16Zm-56,48.84a8,8,0,0,1,10.74-3.57l16,8a8,8,0,0,1-7.16,14.31l-16-8A8,8,0,0,1,16.84,92.42Zm192,15.16a8,8,0,0,1,3.58-10.73l16-8a8,8,0,1,1,7.16,14.31l-16,8a8,8,0,0,1-10.74-3.58Zm-48-55.16,8-16a8,8,0,0,1,14.32,7.16l-8,16a8,8,0,1,1-14.32-7.16Z"/></symbol>
+<symbol id="i-list" viewBox="0 0 256 256"><path d="M80,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H88A8,8,0,0,1,80,64Zm136,56H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm0,64H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM44,52A12,12,0,1,0,56,64,12,12,0,0,0,44,52Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,116Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,180Z"/></symbol>
+<symbol id="i-map" viewBox="0 0 256 256"><path d="M228.92,49.69a8,8,0,0,0-6.86-1.45L160.93,63.52,99.58,32.84a8,8,0,0,0-5.52-.6l-64,16A8,8,0,0,0,24,56V200a8,8,0,0,0,9.94,7.76l61.13-15.28,61.35,30.68A8.15,8.15,0,0,0,160,224a8,8,0,0,0,1.94-.24l64-16A8,8,0,0,0,232,200V56A8,8,0,0,0,228.92,49.69ZM104,52.94l48,24V203.06l-48-24ZM40,62.25l48-12v127.5l-48,12Zm176,131.5-48,12V78.25l48-12Z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 256 256"><path d="M128,64a40,40,0,1,0,40,40A40,40,0,0,0,128,64Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,128Zm0-112a88.1,88.1,0,0,0-88,88c0,31.4,14.51,64.68,42,96.25a254.19,254.19,0,0,0,41.45,38.3,8,8,0,0,0,9.18,0A254.19,254.19,0,0,0,174,200.25c27.45-31.57,42-64.85,42-96.25A88.1,88.1,0,0,0,128,16Zm0,206c-16.53-13-72-60.75-72-118a72,72,0,0,1,144,0C200,161.23,144.53,209,128,222Z"/></symbol>
+<symbol id="i-locate" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,191.63V184a8,8,0,0,0-16,0v31.63A88.13,88.13,0,0,1,40.37,136H72a8,8,0,0,0,0-16H40.37A88.13,88.13,0,0,1,120,40.37V72a8,8,0,0,0,16,0V40.37A88.13,88.13,0,0,1,215.63,120H184a8,8,0,0,0,0,16h31.63A88.13,88.13,0,0,1,136,215.63Z"/></symbol>
+<symbol id="i-minus" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/></symbol>
+<symbol id="i-apk" viewBox="0 0 256 256"><path d="M176,148a12,12,0,1,1-12-12A12,12,0,0,1,176,148ZM92,136a12,12,0,1,0,12,12A12,12,0,0,0,92,136Zm148,24v24a16,16,0,0,1-16,16H32a16,16,0,0,1-16-16V161.13A113.38,113.38,0,0,1,51.4,78.72L26.34,53.66A8,8,0,0,1,37.66,42.34L63.82,68.5a111.43,111.43,0,0,1,128.55-.19l26-26a8,8,0,0,1,11.32,11.32L204.82,78.5c.75.71,1.5,1.43,2.24,2.17A111.25,111.25,0,0,1,240,160Zm-16,0a96,96,0,0,0-96-96h-.34C74.91,64.18,32,107.75,32,161.13V184H224Z"/></symbol>
 </svg>
 <script src="data/cities.js"></script>
 <script src="core.js"></script>
+<script src="data/photos.js"></script>
 <script src="data/countries.js" defer></script>
 <script src="data/dots.js" defer></script>
 <script src="app.js" defer></script>

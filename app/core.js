@@ -165,11 +165,18 @@
   }
 
   /* ---------- photos (Wikipedia lead image, loaded on the device) ---------- */
-  var PHOTO_KEY = "hora.photos";
+  var PHOTO_KEY = "hora.photos2";
   var photoCache = {};
   try { photoCache = JSON.parse(localStorage.getItem(PHOTO_KEY)) || {}; } catch (e) { }
   var pending = {};
+  var COMMONS = "https://commons.wikimedia.org/wiki/Special:FilePath/";
   function photo(city, cb) {
+    var f = window.PHOTOS && window.PHOTOS[city.id];
+    if (f) {
+      var e = encodeURIComponent(f);
+      cb({ small: COMMONS + e + "?width=330", large: COMMONS + e + "?width=1280", page: "https://commons.wikimedia.org/wiki/File:" + e });
+      return;
+    }
     if (photoCache[city.id] !== undefined) { cb(photoCache[city.id]); return; }
     if (pending[city.id]) { pending[city.id].push(cb); return; }
     pending[city.id] = [cb];
@@ -188,8 +195,8 @@
         var t = j && j.thumbnail && j.thumbnail.source;
         if (!t) { done(null); return; }
         done({
-          small: t.replace(/\/\d+px-/, "/240px-"),
-          large: t.replace(/\/\d+px-/, "/1080px-"),
+          small: t.replace(/\/\d+px-/, "/330px-"),
+          large: t.replace(/\/\d+px-/, "/1280px-"),
           page: j.content_urls && j.content_urls.mobile ? j.content_urls.mobile.page : "https://en.wikipedia.org/wiki/" + city.wiki
         });
       })

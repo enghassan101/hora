@@ -1,9 +1,9 @@
 /* Hora offline cache: app shell first, network for weather and photos with a cached fallback. */
-const VERSION = "hora-1.0.0";
+const VERSION = "hora-1.1.0";
 const SHELL = [
   "./", "index.html", "landing.css", "landing.js", "manifest.webmanifest",
   "app/", "app/index.html", "app/app.css", "app/app.js", "app/core.js",
-  "app/data/cities.js", "app/data/countries.js", "app/data/dots.js",
+  "app/data/cities.js", "app/data/photos.js", "app/data/countries.js", "app/data/dots.js",
   "fonts/space-grotesk.woff2", "fonts/space-mono.woff2", "fonts/orbitron.woff2",
   "icons/icon.svg", "icons/icon-192.png"
 ];

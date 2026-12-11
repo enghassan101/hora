@@ -1,10 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.hassanahmad.hora" android:versionCode="10000" android:versionName="1.0.0">
+    package="com.hassanahmad.hora" android:versionCode="10100" android:versionName="1.1.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
-    <application android:label="Hora" android:icon="@drawable/launcher" android:roundIcon="@drawable/launcher"
+    <application android:label="Hora" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name="com.hassanahmad.hora.MainActivity" android:exported="true"

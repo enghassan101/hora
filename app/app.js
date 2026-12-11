@@ -17,7 +17,7 @@
   function home() { return city(S.home) || sel(); }
   function haptic(name) { try { if (isAndroid) window.HoraAndroid.haptic(name || "tap", 1); } catch (e) { } }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function dayIcon(c, now) { return H.isDay(c, now) ? "☀️" : "🌙"; }
+  function dayIcon(c, now) { var d = H.isDay(c, now); return '<svg class="dn ' + (d ? "sun" : "moon") + '" aria-label="' + (d ? "Day" : "Night") + '"><use href="#i-' + (d ? "sun" : "moon") + '"/></svg>'; }
   function shortName(c) {
     var w = c.name.split(" ");
     return w.length > 1 ? w.map(function (x) { return x[0]; }).join("").toUpperCase() : c.name.toUpperCase();
@@ -69,7 +69,7 @@
       var mx = e.clientX - x0, my = e.clientY - y0;
       if (horizontal === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) {
         horizontal = Math.abs(mx) > Math.abs(my) && mx < 0;
-        if (horizontal) { dragging = true; front.setPointerCapture(e.pointerId); front.style.transition = "none"; }
+        if (horizontal) { dragging = true; li.classList.add("swiping"); front.setPointerCapture(e.pointerId); front.style.transition = "none"; }
       }
       if (!horizontal) return;
       e.stopPropagation();
@@ -84,7 +84,7 @@
         if (dx < -100) {
           front.style.transform = "translateX(-110%)";
           setTimeout(function () { remove(id); }, 200);
-        } else front.style.transform = "";
+        } else { front.style.transform = ""; setTimeout(function () { li.classList.remove("swiping"); }, 300); }
         front.dataset.swiped = "1";
         setTimeout(function () { delete front.dataset.swiped; }, 50);
       }
@@ -112,23 +112,37 @@
     if (studioTab === tab && tab === "world") { toggleWorldPage(); return; }
     studioTab = tab;
     qa(".s-screen").forEach(function (s) { s.hidden = s.dataset.tab !== tab; });
-    qa(".s-nav button").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === tab); });
+    var btns = qa(".s-nav button");
+    btns.forEach(function (b, i) { b.classList.toggle("on", b.dataset.tab === tab); if (b.dataset.tab === tab) document.querySelector(".s-nav-knob").style.transform = "translateX(" + i * 60 + "px)"; });
     haptic("tap");
     if (tab === "search") { renderResults($("s-results"), $("s-q").value); setTimeout(function () { $("s-q").focus(); }, 50); }
     if (tab === "clock") renderStudioClock(true);
-    if (tab === "world") { renderStudioList(); requestAnimationFrame(function () { drawMap(); syncRuler(true); }); }
+    if (tab === "world") { renderStudioList(); requestAnimationFrame(function () { if (worldView === 1) enterMap(); }); }
   }
-  function toggleWorldPage() {
+  var worldView = 0;
+  function setWorldView(v, instant) {
+    worldView = v;
     var p = $("s-pager");
-    p.scrollTo({ left: p.scrollLeft > 10 ? 0 : p.clientWidth, behavior: "smooth" });
-    haptic("tap");
+    p.scrollTo({ left: v * p.clientWidth, behavior: instant ? "auto" : "smooth" });
+    document.querySelector(".s-view").classList.toggle("map", v === 1);
+    qa(".s-view button").forEach(function (b) { b.classList.toggle("on", +b.dataset.view === v); });
+    if (v === 1) enterMap();
+    haptic("select");
+  }
+  function toggleWorldPage() { setWorldView(worldView ? 0 : 1); }
+  function enterMap() {
+    requestAnimationFrame(function () {
+      if (!map.sel || map.sel.id !== S.selected) openMapAt(sel()); else { drawMap(); syncRuler(true); }
+    });
   }
   function renderAvatars() {
     var box = $("s-avatars");
     box.innerHTML = "";
     S.cities.slice(0, 6).forEach(function (id) {
-      var c = city(id), s = document.createElement("span");
+      var c = city(id), s = document.createElement("button");
       s.className = id === S.selected ? "on" : "";
+      s.setAttribute("aria-label", c.name);
+      s.onclick = function () { select(id); if (worldView === 1) openMapAt(c); };
       setPhoto(s, c, false);
       box.appendChild(s);
     });
@@ -175,7 +189,14 @@
       $("s-place-rest").innerHTML = parts.map(esc).join(",<br>");
       var d = H.daylight(c, now, S.h24);
       var ap = function (txt, a) { return S.h24 ? txt : txt + " " + a; };
-      $("s-sun").innerHTML = "Sun ☀️: " + d.length + "<br>" + (d.rise ? ap(d.riseText, d.riseAp) + " - " + ap(d.setText, d.setAp) : d.text);
+      $("s-sun").innerHTML = 'Sun <svg class="dn sun inl"><use href="#i-sun"/></svg>: ' + d.length + "<br>" + (d.rise ? ap(d.riseText, d.riseAp) + " - " + ap(d.setText, d.setAp) : d.text);
+      // size the place name to the screen, and move the sun line below it when it can't sit beside
+      var place = document.querySelector(".s-place"), words = (c.name + ", " + c.region).split(/[ ,]+/);
+      var longest = Math.max.apply(null, words.map(function (w) { return w.length; }));
+      place.style.fontSize = Math.max(34, Math.min(64, (place.clientWidth || 360) / (longest * 0.56))) + "px";
+      place.classList.remove("stack");
+      var first = $("s-place-1").parentNode;
+      if (first.scrollWidth > first.clientWidth + 1) place.classList.add("stack");
     }
   }
   function stepCity(dir) {
@@ -196,164 +217,363 @@
     el.addEventListener("pointercancel", function () { on = false; });
   }
 
-  /* ---- Studio map ---- */
-  var map = { lon: 0, lat: 30, tLon: 0, tLat: 30, offset: 0, anim: 0, drag: null };
-  var mercY = function (lat) { return Math.log(Math.tan(Math.PI / 4 + Math.max(-80, Math.min(84, lat)) * RAD / 2)) / RAD; };
+  /* ---- Studio map ----
+     The red meridian is the reading line: whatever country sits under it is the selection.
+     Drag to pan (with glide), pinch or double tap to zoom, tap a country to jump to it,
+     or scroll the UTC ruler. Every country sharing the selected offset is shaded. */
+  var map = { lon: 0, lat: 25, k: 0, tLon: 0, tLat: 25, tK: 0, sel: null, offset: 0, anim: 0, vx: 0, glide: 0, pointers: {}, moved: false, lastTap: 0 };
+  var MY_MAX = 84, MY_MIN = -62;
+  var mercY = function (lat) { return Math.log(Math.tan(Math.PI / 4 + Math.max(MY_MIN, Math.min(MY_MAX, lat)) * RAD / 2)) / RAD; };
+  var invMerc = function (y) { return (2 * Math.atan(Math.exp(y * RAD)) - Math.PI / 2) / RAD; };
+  var paths = null, offsetsCache = { at: 0 };
+  function countryPaths() {
+    if (paths || !window.COUNTRIES) return paths;
+    paths = window.COUNTRIES.filter(function (c) { return c.id !== "010"; }).map(function (c) {
+      var p = new Path2D();
+      c.r.forEach(function (ring) {
+        // break the outline where it wraps across the date line instead of drawing a band across the world
+        for (var i = 0; i < ring.length; i += 2) {
+          var x = ring[i], y = mercY(ring[i + 1]);
+          if (i === 0 || Math.abs(x - ring[i - 2]) > 180) p.moveTo(x, y); else p.lineTo(x, y);
+        }
+        p.closePath();
+      });
+      return { id: c.id, name: c.n, path: p, rings: c.r };
+    });
+    return paths;
+  }
+  /** Offsets (minutes) used in each country, from the cities we know there. */
+  function countryOffsets() {
+    var now = Date.now();
+    if (now - offsetsCache.at < 60000) return offsetsCache.map;
+    var m = {};
+    H.cities.forEach(function (c) { (m[c.cc] = m[c.cc] || {})[H.offset(c.tz, now)] = 1; });
+    offsetsCache = { at: now, map: m };
+    return m;
+  }
+  function rulerOffsets() {
+    var now = Date.now(), seen = {};
+    H.cities.forEach(function (c) { seen[H.offset(c.tz, now)] = 1; });
+    return Object.keys(seen).map(Number).sort(function (a, b) { return a - b; });
+  }
+  var RULER = [];
+  function mapDims() { var cv = $("s-map"); return { W: cv.clientWidth, H: cv.clientHeight }; }
+  function minK() { var d = mapDims(); return Math.max(d.W / 300, d.H / (mercY(MY_MAX) - mercY(MY_MIN))); }
+  function clampView() {
+    var d = mapDims(), k = map.k;
+    map.k = Math.max(minK(), Math.min(d.W / 6, k));
+    var half = d.H / 2 / map.k, top = mercY(MY_MAX) - half, bot = mercY(MY_MIN) + half;
+    var my = mercY(map.lat);
+    if (top > bot) my = Math.max(bot, Math.min(top, my)); else my = (top + bot) / 2;
+    map.lat = invMerc(my);
+    map.lon = ((map.lon + 540) % 360 + 360) % 360 - 180;
+  }
+  function screenToGeo(x, y) {
+    var d = mapDims();
+    return { lon: map.lon + (x - d.W / 2) / map.k, lat: invMerc(mercY(map.lat) - (y - d.H * 0.42) / map.k) };
+  }
+  function inRing(r, x, y) {
+    var inside = false;
+    for (var i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      var xi = r[i], yi = r[i + 1], xj = r[j], yj = r[j + 1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  function countryAt(lon, lat) {
+    lon = ((lon + 540) % 360 + 360) % 360 - 180;
+    var ps = countryPaths() || [];
+    for (var i = 0; i < ps.length; i++) {
+      var hits = 0;
+      ps[i].rings.forEach(function (r) { if (inRing(r, lon, lat)) hits++; });
+      if (hits % 2) return ps[i];
+    }
+    return null;
+  }
+  /** Best city for a country: a saved one, else its capital, else its biggest. */
+  function cityInCountry(cc, nearLon, nearLat) {
+    var list = H.cities.filter(function (c) { return c.cc === cc; });
+    if (!list.length) return null;
+    var saved = list.filter(function (c) { return S.cities.indexOf(c.id) >= 0; });
+    var pool = saved.length ? saved : list;
+    if (nearLon !== undefined && pool.length > 1) {
+      // in big countries pick the zone under the reading line
+      return pool.slice().sort(function (a, b) { return Math.abs(a.lon - nearLon) - Math.abs(b.lon - nearLon); })[0];
+    }
+    return pool.filter(function (c) { return c.capital; })[0] || pool.sort(function (a, b) { return b.pop - a.pop; })[0];
+  }
+  function cityForOffset(o) {
+    var now = Date.now(), at = function (c) { return H.offset(c.tz, now) === o; };
+    var saved = S.cities.map(city).filter(at);
+    if (saved.length) return saved.indexOf(sel()) >= 0 ? sel() : saved[0];
+    return H.cities.filter(at).sort(function (a, b) { return b.pop - a.pop; })[0] || null;
+  }
   var hatch;
   function hatchPattern(ctx) {
     if (hatch) return hatch;
-    var p = document.createElement("canvas"); p.width = p.height = 7 * DPR;
+    var p = document.createElement("canvas"); p.width = p.height = Math.round(6 * DPR);
     var c = p.getContext("2d");
-    c.fillStyle = "#e9e9e9"; c.fillRect(0, 0, p.width, p.height);
-    c.strokeStyle = "#8a8a8a"; c.lineWidth = 1.1 * DPR;
-    c.beginPath(); c.moveTo(0, p.height); c.lineTo(p.width, 0); c.moveTo(-p.width, p.height); c.lineTo(0, 0); c.moveTo(p.width, p.height * 2); c.lineTo(p.width * 2, p.height); c.stroke();
+    c.strokeStyle = "rgba(233,233,233,.55)"; c.lineWidth = DPR;
+    c.beginPath();
+    for (var i = -p.width; i < p.width * 2; i += p.width) { c.moveTo(i, p.height); c.lineTo(i + p.width, 0); }
+    c.stroke();
     hatch = ctx.createPattern(p, "repeat");
-    if (hatch.setTransform) hatch.setTransform(new DOMMatrix().scale(1 / DPR));
     return hatch;
-  }
-  function cityForOffset(o) {
-    var now = Date.now(), match = function (c) { return Math.round(H.offset(c.tz, now) / 60) === o && H.offset(c.tz, now) % 60 === 0; };
-    var saved = S.cities.map(city).filter(match);
-    if (saved.length) return saved.indexOf(sel()) >= 0 ? sel() : saved[0];
-    return H.cities.filter(match)[0] || null;
   }
   function drawMap() {
     var cv = $("s-map");
-    if (!cv || !window.COUNTRIES || studioTab !== "world") return;
+    if (!cv || !countryPaths() || studioTab !== "world") return;
     var g = canvasSize(cv), ctx = g.ctx, W = g.w, Hh = g.h;
     if (W < 2) return;
-    var k = W / 62;
-    var cy = mercY(map.lat);
-    var X = function (lon) { return W / 2 + (lon - map.lon) * k; };
-    var Y = function (lat) { return Hh * 0.42 - (mercY(lat) - cy) * k; };
+    if (!map.k) { map.k = map.tK = W / 62; }
+    var k = map.k, cy = Hh * 0.42, my0 = mercY(map.lat);
+    var offs = countryOffsets(), target = map.sel;
+    var tcc = target ? target.cc : null;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, Hh);
-    var target = cityForOffset(map.offset);
-    var shift = [-360, 0, 360];
-    var path = function (c, sh) {
-      ctx.beginPath();
-      c.r.forEach(function (ring) {
-        for (var i = 0; i < ring.length; i += 2) {
-          var x = X(ring[i] + sh), y = Y(ring[i + 1]);
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
+    var shifts = [-360, 0, 360].filter(function (sh) { return Math.abs(map.lon - sh) < 180 + W / k / 2 + 10; });
+    var night = nightPath(W, Hh, k, my0, cy);
+    shifts.forEach(function (sh) {
+      ctx.setTransform(DPR * k, 0, 0, -DPR * k, DPR * (W / 2 + (sh - map.lon) * k), DPR * (cy + my0 * k));
+      paths.forEach(function (c) {
+        var o = offs[c.id] || {};
+        var same = !!o[map.offset];
+        ctx.fillStyle = c.id === tcc ? "#0b0b0b" : same ? "#4a4a4a" : "#8c8c8c";
+        ctx.fill(c.path);
       });
-    };
-    var visible = function (sh) { return Math.abs(map.lon - sh) < 260; };
-    // land
-    ctx.lineJoin = "round";
-    window.COUNTRIES.forEach(function (c) {
-      shift.forEach(function (sh) {
-        if (!visible(sh)) return;
-        path(c, sh);
-        ctx.fillStyle = target && c.id === target.cc ? "#0b0b0b" : "#7b7b7b";
-        ctx.fill();
-        ctx.strokeStyle = "#e9e9e9"; ctx.lineWidth = .6; ctx.stroke();
-      });
+      ctx.lineWidth = 0.8 / k; ctx.strokeStyle = "#e9e9e9";
+      paths.forEach(function (c) { ctx.stroke(c.path); });
+      // night: hatch the land that is in darkness
+      ctx.save();
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.clip(night);
+      ctx.setTransform(DPR * k, 0, 0, -DPR * k, DPR * (W / 2 + (sh - map.lon) * k), DPR * (cy + my0 * k));
+      var pat = hatchPattern(ctx);
+      if (pat.setTransform) pat.setTransform(ctx.getTransform().inverse());
+      ctx.fillStyle = pat;
+      paths.forEach(function (c) { if (c.id !== tcc) ctx.fill(c.path); });
+      ctx.restore();
     });
-    // night: hatched land
-    var now = Date.now(), ss = H.subsolar(now), dec = ss.lat;
-    ctx.save();
-    ctx.beginPath();
-    var startLon = map.lon - 200, endLon = map.lon + 200;
-    var edge = dec < 0 ? 84 : -80;
-    ctx.moveTo(X(startLon), Y(edge));
-    for (var lon = startLon; lon <= endLon; lon += 2) {
-      var tl = Math.atan(-Math.cos((lon - ss.lon) * RAD) / Math.tan((Math.abs(dec) < .1 ? .1 : dec) * RAD)) / RAD;
-      ctx.lineTo(X(lon), Y(tl));
-    }
-    ctx.lineTo(X(endLon), Y(edge));
-    ctx.closePath();
-    ctx.clip();
-    ctx.fillStyle = hatchPattern(ctx);
-    window.COUNTRIES.forEach(function (c) {
-      if (target && c.id === target.cc) return;
-      shift.forEach(function (sh) { if (visible(sh)) { path(c, sh); ctx.fill(); } });
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // saved cities as small dots with names
+    var X = function (lon) { var d = lon - map.lon; d = ((d + 540) % 360) - 180; return W / 2 + d * k; };
+    var Y = function (lat) { return cy - (mercY(lat) - my0) * k; };
+    ctx.font = "500 11px Grotesk, sans-serif"; ctx.textBaseline = "middle";
+    S.cities.forEach(function (id) {
+      var c = city(id);
+      if (!c || (target && c.id === target.id)) return;
+      var x = X(c.lon), y = Y(c.lat);
+      if (x < -20 || x > W + 20 || y < -20 || y > Hh + 20) return;
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#0b0b0b"; ctx.lineWidth = 1.2; ctx.stroke();
+      if (k > W / 90) { ctx.fillStyle = "#0b0b0b"; ctx.fillText(c.name, x + 7, y); }
     });
-    ctx.restore();
-    // pin
     if (target) {
-      var lonT = target.lon; while (lonT - map.lon > 180) lonT -= 360; while (lonT - map.lon < -180) lonT += 360;
-      var px = X(lonT), py = Y(target.lat);
-      ctx.beginPath(); ctx.arc(px, py, 6.5, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
-      ctx.lineWidth = 2.4; ctx.strokeStyle = "#e5484d"; ctx.stroke();
+      var px = X(target.lon), py = Y(target.lat);
+      ctx.beginPath(); ctx.arc(px, py, 7, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
+      ctx.lineWidth = 2.6; ctx.strokeStyle = "#e5484d"; ctx.stroke();
     }
-    renderMapCard(target);
   }
-  function renderMapCard(c) {
-    var box = $("s-mapcard");
-    if (!c) { box.innerHTML = '<span><small>' + H.utcLabel(map.offset * 60) + '</small><span class="name">Open ocean</span></span><span class="t">' + H.clock(H.parts("UTC", Date.now() + map.offset * 36e5), S.h24) + '</span>'; box.dataset.id = ""; return; }
-    var now = Date.now();
+  function nightPath(W, Hh, k, my0, cy) {
+    var ss = H.subsolar(Date.now()), dec = Math.abs(ss.lat) < .2 ? .2 : ss.lat;
+    var p = new Path2D(), edge = dec < 0 ? -10 : Hh + 10;
+    var x0 = -10, x1 = W + 10;
+    p.moveTo(x0, edge);
+    for (var x = x0; x <= x1; x += 4) {
+      var lon = map.lon + (x - W / 2) / k;
+      var tl = Math.atan(-Math.cos((lon - ss.lon) * RAD) / Math.tan(dec * RAD)) / RAD;
+      p.lineTo(x, cy - (mercY(tl) - my0) * k);
+    }
+    p.lineTo(x1, edge);
+    p.closePath();
+    return p;
+  }
+  function renderMapCard() {
+    var box = $("s-mapcard"), c = map.sel, now = Date.now();
+    if (!c) {
+      var solar = H.parts("UTC", now + map.offset * 60000);
+      box.dataset.id = "";
+      box.innerHTML = '<span class="mc-l"><small>' + H.utcLabel(map.offset) + '</small><span class="name">Open sea</span></span><span class="t">' + H.clock(solar, S.h24) + "</span>";
+      return;
+    }
+    var saved = S.cities.indexOf(c.id) >= 0;
     box.dataset.id = c.id;
-    box.innerHTML = '<span><small>' + H.utcLabel(H.offset(c.tz, now)) + '</small><span class="name">' + esc(c.name) + '</span></span><span class="t">' + timeHTML(c, now) + '</span><span class="dn">' + dayIcon(c, now) + '</span>';
+    box.innerHTML = '<span class="mc-l"><small>' + dayIcon(c, now) + H.utcLabel(H.offset(c.tz, now)) + " · " + esc(country(c)) + '</small><span class="name">' + esc(c.name) + '</span></span><span class="t">' + timeHTML(c, now) + '</span>' +
+      '<button class="mc-add' + (saved ? " on" : "") + '" data-mc="add" aria-label="' + (saved ? "Saved" : "Add " + esc(c.name)) + '"><svg class="ico"><use href="#i-' + (saved ? "check" : "plus") + '"/></svg></button>';
+  }
+  function setSelection(c, offset, opts) {
+    opts = opts || {};
+    var prev = map.sel ? map.sel.id : null, prevOff = map.offset;
+    map.sel = c;
+    map.offset = c ? H.offset(c.tz, Date.now()) : offset;
+    if (c && opts.fly !== false) {
+      map.tLon = c.lon; map.tLat = c.lat;
+      while (map.tLon - map.lon > 180) map.tLon -= 360;
+      while (map.tLon - map.lon < -180) map.tLon += 360;
+    }
+    if ((c ? c.id : null) !== prev || map.offset !== prevOff) haptic("detent");
+    renderMapCard();
+    highlightRuler();
+    if (!opts.fromRuler) syncRuler(opts.instant);
+    if (opts.fly !== false) animateMap(); else drawMap();
   }
   function animateMap() {
     cancelAnimationFrame(map.anim);
     var step = function () {
-      var dl = map.tLon - map.lon, da = map.tLat - map.lat;
-      if (Math.abs(dl) < .05 && Math.abs(da) < .05) { map.lon = map.tLon; map.lat = map.tLat; drawMap(); return; }
-      map.lon += dl * .16; map.lat += da * .16;
-      drawMap();
+      var dl = ((map.tLon - map.lon + 540) % 360 + 360) % 360 - 180, da = map.tLat - map.lat, dk = map.tK - map.k;
+      if (Math.abs(dl) < .02 && Math.abs(da) < .02 && Math.abs(dk) < .01) { map.lon = map.tLon; map.lat = map.tLat; map.k = map.tK; clampView(); drawMap(); return; }
+      map.lon += dl * .18; map.lat += da * .18; map.k += dk * .18;
+      clampView(); drawMap();
       map.anim = requestAnimationFrame(step);
     };
     map.anim = requestAnimationFrame(step);
   }
-  function setOffset(o, fromRuler) {
-    o = Math.max(-12, Math.min(14, o));
-    var changed = o !== map.offset;
-    map.offset = o;
-    var c = cityForOffset(o);
-    map.tLon = c ? c.lon : o * 15;
-    map.tLat = c ? Math.max(-30, Math.min(55, c.lat)) : 20;
-    // keep the shortest way round
-    while (map.tLon - map.lon > 180) map.tLon -= 360;
-    while (map.tLon - map.lon < -180) map.tLon += 360;
-    if (changed) haptic("detent");
-    qa("#s-ruler-in span").forEach(function (s) { s.classList.toggle("on", +s.dataset.o === o); });
-    if (!fromRuler) syncRuler();
-    animateMap();
+  /** Selection from whatever sits under the red line at the map's reading height. */
+  function readLine(fly) {
+    var d = mapDims(), g = screenToGeo(d.W / 2, d.H * 0.42);
+    var hit = countryAt(g.lon, g.lat);
+    var c = hit ? cityInCountry(hit.id, g.lon, g.lat) : null;
+    if (c) setSelection(c, 0, { fly: fly });
+    else setSelection(null, Math.round(((g.lon + 540) % 360 - 180) / 15) * 60, { fly: false });
   }
   function buildRuler() {
-    var html = '<span class="pad"></span>';
-    for (var o = -12; o <= 14; o++) html += '<span data-o="' + o + '">UTC ' + (o > 0 ? "+" + o : o) + "</span>";
-    $("s-ruler-in").innerHTML = html + '<span class="pad"></span>';
+    RULER = rulerOffsets();
+    $("s-ruler-in").innerHTML = '<span class="pad"></span>' + RULER.map(function (o) {
+      var lbl = H.utcLabel(o, true).replace("UTC ", "UTC ");
+      return '<span data-o="' + o + '"' + (o % 60 ? ' class="half"' : "") + ">" + lbl + "</span>";
+    }).join("") + '<span class="pad"></span>';
   }
+  function rulerIndex(o) {
+    var best = 0;
+    RULER.forEach(function (v, i) { if (Math.abs(v - o) < Math.abs(RULER[best] - o)) best = i; });
+    return best;
+  }
+  function highlightRuler() {
+    var i = rulerIndex(map.offset);
+    qa("#s-ruler-in span[data-o]").forEach(function (s, j) { s.classList.toggle("on", j === i); });
+  }
+  var rulerLock = 0;
   function syncRuler(instant) {
     var r = $("s-ruler");
-    var left = (map.offset + 12) * 86;
-    r.scrollTo({ left: left, behavior: instant ? "auto" : "smooth" });
+    rulerLock = Date.now();
+    r.scrollTo({ left: rulerIndex(map.offset) * 86, behavior: instant ? "auto" : "smooth" });
   }
   function initMap() {
     buildRuler();
-    var c = sel(), now = Date.now();
-    map.offset = Math.round(H.offset(c.tz, now) / 60);
-    map.lon = map.tLon = c.lon; map.lat = map.tLat = Math.max(-30, Math.min(55, c.lat));
-    qa("#s-ruler-in span").forEach(function (s) { s.classList.toggle("on", +s.dataset.o === map.offset); });
     var r = $("s-ruler"), rt;
     r.addEventListener("scroll", function () {
       clearTimeout(rt);
-      var o = Math.round(r.scrollLeft / 86) - 12;
-      if (o !== map.offset) setOffset(o, true);
-      rt = setTimeout(function () { var want = (map.offset + 12) * 86; if (Math.abs(r.scrollLeft - want) > 1) r.scrollTo({ left: want, behavior: "smooth" }); }, 140);
+      if (Date.now() - rulerLock < 700) return; // our own scroll
+      var i = Math.max(0, Math.min(RULER.length - 1, Math.round(r.scrollLeft / 86)));
+      if (RULER[i] !== map.offset) {
+        var c = cityForOffset(RULER[i]);
+        if (c) setSelection(c, 0, { fromRuler: true }); else setSelection(null, RULER[i], { fromRuler: true, fly: false });
+      }
+      rt = setTimeout(function () { r.scrollTo({ left: i * 86, behavior: "smooth" }); rulerLock = Date.now(); }, 160);
     }, { passive: true });
-    var cv = $("s-map");
-    cv.addEventListener("pointerdown", function (e) { map.drag = { x: e.clientX, lon: map.lon }; cv.setPointerCapture(e.pointerId); cancelAnimationFrame(map.anim); });
-    cv.addEventListener("pointermove", function (e) {
-      if (!map.drag) return;
-      var k = cv.clientWidth / 62;
-      map.lon = map.tLon = map.drag.lon - (e.clientX - map.drag.x) / k;
-      var o = Math.round(((map.lon + 540) % 360 - 180) / 15);
-      if (o !== map.offset) { map.offset = o; haptic("detent"); qa("#s-ruler-in span").forEach(function (s) { s.classList.toggle("on", +s.dataset.o === o); }); }
-      drawMap();
+
+    var cv = $("s-map"), last = null;
+    var pinchDist = function () {
+      var ps = Object.keys(map.pointers).map(function (k) { return map.pointers[k]; });
+      return ps.length < 2 ? 0 : Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y);
+    };
+    cv.addEventListener("pointerdown", function (e) {
+      cv.setPointerCapture(e.pointerId);
+      cancelAnimationFrame(map.anim); cancelAnimationFrame(map.glide);
+      map.pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      map.moved = false; map.vx = 0; map.vy = 0;
+      last = { x: e.clientX, y: e.clientY, t: performance.now(), d: pinchDist(), k: map.k };
     });
-    var up = function () { if (!map.drag) return; map.drag = null; setOffset(map.offset); };
+    cv.addEventListener("pointermove", function (e) {
+      if (!map.pointers[e.pointerId] || !last) return;
+      var prev = map.pointers[e.pointerId];
+      map.pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var n = Object.keys(map.pointers).length, now = performance.now();
+      if (n >= 2) {
+        var d = pinchDist();
+        if (last.d) { map.k = map.tK = last.k * d / last.d; clampView(); drawMap(); }
+        map.moved = true;
+        return;
+      }
+      var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      if (Math.abs(e.clientX - last.x) + Math.abs(e.clientY - last.y) > 6) map.moved = true;
+      map.lon -= dx / map.k;
+      map.lat = invMerc(mercY(map.lat) + dy / map.k);
+      var dt = Math.max(1, now - (last.t || now));
+      map.vx = dx / dt; map.vy = dy / dt; last.t = now;
+      map.tLon = map.lon; map.tLat = map.lat;
+      clampView();
+      // live: what is under the line right now
+      var g = screenToGeo(mapDims().W / 2, mapDims().H * 0.42), hit = countryAt(g.lon, g.lat);
+      var c = hit ? cityInCountry(hit.id, g.lon, g.lat) : null;
+      if ((c && (!map.sel || c.id !== map.sel.id)) || (!c && map.sel)) setSelection(c, Math.round(((g.lon + 540) % 360 - 180) / 15) * 60, { fly: false });
+      else drawMap();
+    });
+    var up = function (e) {
+      if (!map.pointers[e.pointerId]) return;
+      delete map.pointers[e.pointerId];
+      if (Object.keys(map.pointers).length) { last = { x: e.clientX, y: e.clientY, t: performance.now(), d: 0, k: map.k }; return; }
+      if (!map.moved) {
+        // tap: double tap zooms in, single tap jumps to the tapped country
+        var now = Date.now(), rect = cv.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
+        if (now - map.lastTap < 300) { zoomAt(x, y, 1.8); map.lastTap = 0; return; }
+        map.lastTap = now;
+        var g = screenToGeo(x, y), hit = countryAt(g.lon, g.lat);
+        if (hit) { var c = cityInCountry(hit.id, g.lon, g.lat); if (c) setSelection(c); }
+        return;
+      }
+      // glide, then settle on what is under the line
+      var vx = map.vx, vy = map.vy;
+      var glide = function () {
+        vx *= .93; vy *= .93;
+        map.lon -= vx * 16 / map.k; map.lat = invMerc(mercY(map.lat) + vy * 16 / map.k);
+        map.tLon = map.lon; map.tLat = map.lat;
+        clampView(); drawMap();
+        if (Math.abs(vx) + Math.abs(vy) > .02) map.glide = requestAnimationFrame(glide); else readLine(true);
+      };
+      if (Math.abs(vx) + Math.abs(vy) > .15) map.glide = requestAnimationFrame(glide); else readLine(true);
+    };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-    $("s-mapcard").onclick = function () {
+    cv.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      var rect = cv.getBoundingClientRect();
+      zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.25 : 0.8);
+    }, { passive: false });
+    qa(".s-zoom button").forEach(function (b) {
+      b.onclick = function () {
+        var z = +b.dataset.zoom, d = mapDims();
+        if (z === 0) { if (map.sel) { map.tK = Math.max(map.k, d.W / 62); setSelection(map.sel); } else setSelection(sel()); haptic("tap"); return; }
+        zoomAt(d.W / 2, d.H * 0.42, z > 0 ? 1.6 : 0.62);
+      };
+    });
+    $("s-mapcard").onclick = function (e) {
       var id = this.dataset.id;
       if (!id) return;
+      if (e.target.closest("[data-mc]")) {
+        if (S.cities.indexOf(id) < 0) { H.addCity(id); haptic("on"); toast(city(id).name + " added"); }
+        else { S.selected = id; H.save(); }
+        renderMapCard();
+        return;
+      }
       if (S.cities.indexOf(id) < 0) { H.addCity(id); toast(city(id).name + " added"); } else select(id);
       showTab("clock");
     };
+  }
+  function zoomAt(x, y, f) {
+    var d = mapDims(), before = screenToGeo(x, y);
+    map.tK = Math.max(minK(), Math.min(d.W / 6, map.k * f));
+    // keep the point under the finger in place
+    var k = map.tK;
+    map.tLon = before.lon - (x - d.W / 2) / k;
+    map.tLat = invMerc(mercY(before.lat) + (y - d.H * 0.42) / k);
+    haptic("tap");
+    animateMap();
+  }
+  function openMapAt(c) {
+    map.lon = map.tLon = c.lon; map.lat = map.tLat = c.lat;
+    if (!map.k) { var d = mapDims(); map.k = map.tK = (d.W || 400) / 62; }
+    clampView();
+    setSelection(c, 0, { instant: true, fly: false });
   }
 
   /* ---- search (both styles) ---- */
@@ -363,7 +583,7 @@
       var off = H.offset(c.tz, now), lbl = H.utcLabel(off);
       if (!q && lbl !== group) { group = lbl; html += '<li class="r-group">' + lbl + "</li>"; }
       var added = S.cities.indexOf(c.id) >= 0;
-      html += '<li><button data-id="' + c.id + '" class="' + (added ? "added" : "") + '"><span class="r-main"><b>' + esc(c.name) + "</b><small>" + esc(c.region) + " · " + lbl + '</small></span><span class="r-time">' + timeHTML(c, now) + '</span><span class="r-add">' + (added ? "✓" : "+") + "</span></button></li>";
+      html += '<li><button data-id="' + c.id + '" class="' + (added ? "added" : "") + '"><span class="r-main"><b>' + esc(c.name) + "</b><small>" + esc(c.region) + " · " + lbl + '</small></span><span class="r-time">' + timeHTML(c, now) + '</span><span class="r-add"><svg class="ico"><use href="#i-' + (added ? "check" : "plus") + '"/></svg></span></button></li>';
     });
     ol.innerHTML = html || '<li class="r-group">No city found. Try a country or UTC+5</li>';
   }
@@ -622,7 +842,7 @@
     if (S.style === "studio") {
       renderStudioList();
       if (studioTab === "clock") renderStudioClock(true);
-      if (studioTab === "world") drawMap();
+      if (studioTab === "world" && worldView === 1) { renderMapCard(); drawMap(); }
       if (studioTab === "search") renderResults($("s-results"), $("s-q").value);
     } else {
       renderNow(); renderBoard(); renderFocus(true); renderDial(); renderPoster(true);
@@ -636,7 +856,7 @@
     lastMinute = minute;
     if (S.style === "studio") {
       if (studioTab === "clock") renderStudioClock(minuteChanged);
-      if (minuteChanged) { if (studioTab === "world") { renderStudioList(); drawMap(); } }
+      if (minuteChanged && studioTab === "world") { renderStudioList(); if (worldView === 1) { renderMapCard(); drawMap(); } }
     } else {
       renderFocus(false);
       if (minuteChanged) { renderBoard(); renderNow(); drawArc(); renderPoster(false); }
@@ -674,7 +894,7 @@
   }
 
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-action],[data-h24],[data-tab],[data-page],.seg button");
+    var b = e.target.closest("[data-action],[data-h24],[data-tab],[data-page],[data-view],.seg button");
     if (!b) return;
     if (b.dataset.h24 !== undefined && !b.closest(".seg")) { S.h24 = b.dataset.h24 === "1"; haptic("select"); H.save(); return; }
     if (b.closest(".seg")) {
@@ -687,6 +907,7 @@
       return;
     }
     if (b.dataset.tab && b.closest(".s-nav")) { showTab(b.dataset.tab); return; }
+    if (b.dataset.view !== undefined) { setWorldView(+b.dataset.view); return; }
     if (b.dataset.page !== undefined) { closeAll(); goPage(+b.dataset.page); return; }
     switch (b.dataset.action) {
       case "settings": openSheet(); break;
@@ -726,9 +947,9 @@
   $("s-pager").addEventListener("scroll", function () {
     var p = this;
     clearTimeout(p._t);
-    p._t = setTimeout(function () { if (p.scrollLeft > p.clientWidth / 2) { drawMap(); syncRuler(true); } }, 80);
+    p._t = setTimeout(function () { var v = p.scrollLeft > p.clientWidth / 2 ? 1 : 0; if (v !== worldView) setWorldView(v); }, 90);
   }, { passive: true });
-  window.addEventListener("resize", function () { renderAll(); goPage(dPage, false); });
+  window.addEventListener("resize", function () { renderAll(); goPage(dPage, false); if (worldView === 1) $("s-pager").scrollLeft = $("s-pager").clientWidth; });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { renderAll(); if (S.style === "digital" && dPage === 0) spinGlobe(); } });
   H.onChange(function () { lastMinute = -1; renderAll(); });
   /** Android back button: close the top layer, then step back to the main screen. */
