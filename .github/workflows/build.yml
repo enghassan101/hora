@@ -105,7 +105,7 @@ jobs:
             --notes "hora-universal.apk runs on every Android 8+ phone, Pixel 8 included. Tested on an Android emulator in CI."
   pages:
     # GitHub Pages hosts the website once the repository is public (private Pages needs a paid plan).
-    if: github.event_name == 'push' && github.event.repository.private == false
+    if: github.event_name != 'pull_request' && github.event.repository.private == false
     needs: package
     runs-on: ubuntu-latest
     permissions:
