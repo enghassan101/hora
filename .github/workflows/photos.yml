@@ -1,0 +1,21 @@
+name: Refresh city photos
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/photos.mjs
+      - name: Commit the photo list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898804+github-actions[bot]@users.noreply.github.com"
+          git add app/data/photos.js
+          git diff --cached --quiet || git commit -m "Refresh city photo list"
+          git push
