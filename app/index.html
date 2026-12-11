@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9e9e9">
+<meta name="description" content="Hora: world time for travelers and remote teams.">
+<title>Hora · World Time</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="studio">
+<main id="app" aria-live="off">
+
+  <!-- ================= STUDIO STYLE ================= -->
+  <section class="studio-ui" aria-label="Studio style">
+
+    <div class="s-screen" id="s-search" data-tab="search" hidden>
+      <header class="s-top">
+        <button class="s-logo" data-action="settings" aria-label="Settings"><svg><use href="#mark"/></svg></button>
+        <h1 class="s-title s-title--small">Add a city</h1>
+      </header>
+      <label class="s-search">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="s-q" type="search" placeholder="Search city, country or UTC+5" autocomplete="off" enterkeyhint="search">
+      </label>
+      <ol class="s-results" id="s-results"></ol>
+    </div>
+
+    <div class="s-screen" id="s-clock" data-tab="clock" hidden>
+      <header class="s-top">
+        <button class="s-logo" data-action="settings" aria-label="Settings"><svg><use href="#mark"/></svg></button>
+        <div class="pill" role="group" aria-label="Clock format">
+          <button data-h24="0">12h</button><button data-h24="1">24h</button>
+        </div>
+      </header>
+      <div class="s-big" id="s-big">
+        <div class="s-big-row">
+          <span class="s-big-num" id="s-hh">00</span>
+          <span class="s-big-date" id="s-date">Thu,<br>1 Jan</span>
+        </div>
+        <div class="s-big-row">
+          <span class="s-big-num" id="s-mm">00</span>
+          <span class="s-wheel" id="s-wheel" aria-hidden="true"><span class="s-wheel-in"></span></span>
+          <span class="s-ap" id="s-ap"></span>
+        </div>
+      </div>
+      <div class="s-place">
+        <div class="s-place-first"><span id="s-place-1">London,</span>
+          <span class="s-sun" id="s-sun">Sun ☀: 0h 00m<br>00:00 - 00:00</span></div>
+        <div id="s-place-rest">United Kingdom</div>
+      </div>
+      <p class="s-hint">Swipe sideways for your other cities</p>
+    </div>
+
+    <div class="s-screen" id="s-world" data-tab="world">
+      <header class="s-top">
+        <button class="s-avatars" id="s-avatars" data-action="world-map" aria-label="Show map"></button>
+        <button class="s-plus" data-action="add" aria-label="Add a city"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      </header>
+      <h1 class="s-title">World Time</h1>
+      <div class="s-pager" id="s-pager">
+        <div class="s-page">
+          <ol class="s-list" id="s-list"></ol>
+        </div>
+        <div class="s-page s-mapwrap">
+          <canvas id="s-map" aria-label="World map"></canvas>
+          <div class="s-meridian" aria-hidden="true"></div>
+          <div class="s-mapcard card-dark" id="s-mapcard"></div>
+          <div class="s-ruler" id="s-ruler" aria-label="Scroll to change UTC offset"><div class="s-ruler-in" id="s-ruler-in"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="s-nav" aria-label="Screens">
+      <button data-tab="search" aria-label="Search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+      <button data-tab="clock" aria-label="Clock"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+      <button data-tab="world" aria-label="World"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>
+    </nav>
+  </section>
+
+  <!-- ================= DIGITAL STYLE ================= -->
+  <section class="digital-ui" aria-label="Digital style">
+    <header class="d-top">
+      <button class="d-logo" data-action="settings" aria-label="Settings"><svg><use href="#mark-d"/></svg></button>
+      <button class="d-dots" data-action="menu" aria-label="Screens"><i></i><i></i><i></i><i></i></button>
+      <div class="d-toggle" role="group" aria-label="Clock format">
+        <button data-h24="0">12h</button><button data-h24="1">24h</button>
+      </div>
+    </header>
+    <div class="d-pager" id="d-pager">
+
+      <div class="d-page d-now" id="d-now">
+        <div class="d-now-head">
+          <p class="d-date" id="d-date">Sunday,<br>August 27</p>
+          <p class="d-temp" id="d-temp">--°C</p>
+        </div>
+        <canvas class="d-globe" id="d-globe" aria-label="Globe"></canvas>
+        <div class="d-sunrow">
+          <span><svg class="sun-ico rise" viewBox="0 0 24 24"><path d="M4 18h16M7 15a5 5 0 0 1 10 0M12 4v4M9.5 6.5 12 4l2.5 2.5M4.5 11l1.5 1M19.5 11 18 12"/></svg><b id="d-rise">06:22 am</b></span>
+          <span><svg class="sun-ico set" viewBox="0 0 24 24"><path d="M4 18h16M7 15a5 5 0 0 1 10 0M12 4v4M9.5 5.5 12 8l2.5-2.5M4.5 11l1.5 1M19.5 11 18 12"/></svg><b id="d-set">08:59 pm</b></span>
+        </div>
+        <canvas class="d-arc" id="d-arc" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="d-page d-board" id="d-board">
+        <ol class="d-rows" id="d-rows"></ol>
+        <div class="d-photo" id="d-photo">
+          <button class="d-add" data-action="add" aria-label="Add a city"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <a class="credit" id="d-credit" target="_blank" rel="noopener"></a>
+        </div>
+      </div>
+
+      <div class="d-page d-focus" id="d-focus">
+        <p class="d-place" id="d-place">Los Angeles,<br>California, USA</p>
+        <div class="d-digits">
+          <div class="d-row d-row--h"><span class="d-unit">h</span><div class="d-roll" id="d-h"></div></div>
+          <div class="d-row d-row--m"><span class="d-unit">min</span><div class="d-roll" id="d-m"></div></div>
+          <div class="d-row d-row--s"><span class="d-unit">sec</span><div class="d-roll" id="d-s"></div></div>
+        </div>
+        <div class="d-dial" id="d-dial" aria-label="Drag to change city"><div class="d-dial-in" id="d-dial-in"></div><span class="d-dial-mark"></span><span class="d-dial-name" id="d-dial-name">LA</span></div>
+      </div>
+
+      <div class="d-page d-poster" id="d-poster">
+        <div class="d-poster-bg" id="d-poster-bg"></div>
+        <div class="d-verticals" id="d-verticals"></div>
+        <div class="d-poster-card" id="d-poster-card">Sunday,<br>April 27</div>
+        <h2 class="d-poster-name" id="d-poster-name">NEW YORK,<br>USA</h2>
+        <a class="credit" id="d-poster-credit" target="_blank" rel="noopener"></a>
+      </div>
+    </div>
+    <div class="d-menu" id="d-menu" hidden>
+      <button data-page="0"><span>01</span>Now</button>
+      <button data-page="1"><span>02</span>Board</button>
+      <button data-page="2"><span>03</span>Clock</button>
+      <button data-page="3"><span>04</span>City</button>
+      <button data-action="settings"><span>05</span>Settings</button>
+    </div>
+  </section>
+
+  <!-- ================= SHARED SHEETS ================= -->
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <h2 id="sheet-title">Settings</h2>
+      <div class="set-row"><span>Style</span><div class="seg" data-set="style"><button data-v="studio">Studio</button><button data-v="digital">Digital</button></div></div>
+      <div class="set-row"><span>Clock</span><div class="seg" data-set="h24"><button data-v="0">12h</button><button data-v="1">24h</button></div></div>
+      <div class="set-row"><span>Temperature</span><div class="seg" data-set="unit"><button data-v="C">°C</button><button data-v="F">°F</button></div></div>
+      <div class="set-row"><span>Home city</span><select id="set-home"></select></div>
+      <button class="set-btn" data-action="locate">Use my location for home</button>
+      <a class="set-btn set-btn--dark" id="set-apk" href="#">Get the Android app</a>
+      <p class="set-note">Hora 1.0 · Times use your phone's time zone data and work offline. Weather by Open-Meteo, photos from Wikipedia.</p>
+      <button class="set-close" data-action="close">Done</button>
+    </div>
+  </div>
+  <div class="dsearch" id="dsearch" hidden>
+    <div class="dsearch-top"><input id="d-q" type="search" placeholder="SEARCH CITY" autocomplete="off"><button data-action="close" aria-label="Close">✕</button></div>
+    <ol class="s-results" id="d-results"></ol>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#000"/><path d="M11 30a13 13 0 0 1 26 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M24 11v19" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="30" r="3.2" fill="#fff"/><path d="M9 35h30" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 5"/></symbol>
+  <symbol id="mark-d" viewBox="0 0 48 48"><path d="M4 10h9v11h11V10h9L27 38h-9l3-10H13l-3 10H1z" fill="#000"/><path d="M33 10h12l-7 14h-7z" fill="#000"/></symbol>
+</svg>
+<script src="data/cities.js"></script>
+<script src="core.js"></script>
+<script src="data/countries.js" defer></script>
+<script src="data/dots.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

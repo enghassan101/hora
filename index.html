@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e8420a">
+<meta name="description" content="Hora shows the time anywhere in the world at a glance. Free web app and Android app.">
+<title>Hora · World Time</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<div class="frame">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Hora home"><svg viewBox="0 0 48 48"><use href="#mark"/></svg><span>Hora</span></a>
+    <label class="search">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="Search" autocomplete="off" aria-label="Search a city">
+      <ol class="results" id="results" hidden></ol>
+    </label>
+    <nav class="actions">
+      <a class="link" href="app/">Open Web App</a>
+      <a class="cta" id="cta" href="#">Get the App</a>
+    </nav>
+  </header>
+
+  <h1 class="clock" id="clock" aria-live="off"><span id="hh">00</span><i class="colon"></i><span id="mm">00</span><i class="colon"></i><span id="ss">00</span></h1>
+
+  <div class="meta">
+    <p class="label" id="label">Current</p>
+    <p class="sun"><span id="sun">Sun ☀️: 00:00 - 00:00 (0h 00m)</span><br><span id="date">Monday, Jan 1 2026</span></p>
+    <div class="pill" role="group" aria-label="Clock format"><button data-h24="0">12h</button><button data-h24="1">24h</button></div>
+  </div>
+
+  <hr>
+
+  <section class="place">
+    <h2 id="place">London,<br>United Kingdom</h2>
+    <p class="tagline">Life moves fast. Stay on time<br>and enjoy every moment!</p>
+    <button class="add" id="add">Add Another City <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+  </section>
+
+  <ol class="cards" id="cards"></ol>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#000"/><path d="M11 30a13 13 0 0 1 26 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M24 11v19" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="30" r="3.2" fill="#fff"/><path d="M9 35h30" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 5"/></symbol>
+</svg>
+<script src="app/data/cities.js"></script>
+<script src="app/core.js"></script>
+<script src="landing.js"></script>
+</body>
+</html>
