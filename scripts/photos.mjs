@@ -30,6 +30,7 @@ for (const c of cities.filter(c => c.capital)) {
   const opts = (caps[c.cc] || []).map(o => ({ ...o, d: Math.hypot(o.lat - c.lat, o.lon - c.lon) })).sort((a, b) => a.d - b.d);
   if (opts[0] && opts[0].d < 1) found[c.id] = opts[0].img;
 }
+console.log(`capitals matched: ${Object.keys(found).length}`);
 // 2. everything else (and capitals still missing): English Wikipedia title -> Wikidata item -> image
 const rest = cities.filter(c => !found[c.id]);
 for (let i = 0; i < rest.length; i += 40) {
@@ -51,20 +52,25 @@ for (let i = 0; i < rest.length; i += 40) {
   });
   await sleep(300);
 }
-// 3. keep only photos that really serve at the sizes the app asks for
+// 3. keep only photos that really serve at the sizes the app asks for (gently: Commons throttles bursts)
+console.log(`candidates: ${Object.keys(found).length} of ${cities.length}`);
 const ok = {};
-const ids = Object.keys(found);
-for (let i = 0; i < ids.length; i += 6) {
-  await Promise.all(ids.slice(i, i + 6).map(async id => {
-    if (!/\.(jpe?g|png|webp)$/i.test(found[id])) return;
+const status = {};
+for (const id of Object.keys(found)) {
+  if (!/\.(jpe?g|png|webp)$/i.test(found[id])) { status.format = (status.format || 0) + 1; continue; }
+  for (let t = 0; t < 4; t++) {
     try {
       const r = await fetch("https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(found[id]) + "?width=330", { headers: UA });
-      if (r.ok && /^image\//.test(r.headers.get("content-type") || "")) ok[id] = found[id];
       await r.arrayBuffer();
-    } catch (e) { }
-  }));
-  await sleep(200);
+      status[r.status] = (status[r.status] || 0) + 1;
+      if (r.status === 429 || r.status >= 500) { await sleep(3000 * (t + 1)); continue; }
+      if (r.ok && /^image\//.test(r.headers.get("content-type") || "")) ok[id] = found[id];
+      break;
+    } catch (e) { await sleep(2000); }
+  }
+  await sleep(350);
 }
+console.log("check status counts", JSON.stringify(status));
 const sorted = Object.fromEntries(Object.entries(ok).sort());
 fs.writeFileSync(root + "app/data/photos.js",
   "/* One Wikimedia Commons photo per city (Wikidata P18), checked by scripts/photos.mjs. Each file keeps its own license and author on Commons. */\nwindow.PHOTOS = " + JSON.stringify(sorted, null, 0).replace(/","/g, '",\n"') + ";\n");
